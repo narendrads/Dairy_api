@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: farmer-service
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    # Producer setup — sending Farmer events
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        # Explicitly map the event type to the class name (consistent with consumer)
+        spring.json.type.mapping: FarmerEvent:com.ksdc.dairy.events.FarmerEvent
+
+    # Consumer setup — optional (if this service also consumes events)
+    consumer:
+      group-id: farmer-consumers
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: true
+        spring.json.type.mapping: FarmerEvent:com.ksdc.dairy.events.FarmerEvent
+
+  datasource:
+    url: jdbc:h2:mem:farmerdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: 9091
+  address: 0.0.0.0
+
+app:
+  kafka:
+    topics:
+      farmers: farmers  # ✅ new clean topic name (avoid old messages)
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.kafka: INFO

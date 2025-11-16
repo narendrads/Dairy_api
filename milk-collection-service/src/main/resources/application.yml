@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: milk-collection-service
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    consumer:
+      group-id: milk-collection-consumers
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: true
+        # 👇 Map both FarmerEvent and MilkRateEvent so both can be deserialized
+        spring.json.type.mapping: >
+          FarmerEvent:com.ksdc.dairy.events.FarmerEvent,
+          MilkRateEvent:com.ksdc.dairy.events.MilkRateEvent
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  datasource:
+    url: jdbc:h2:mem:milkcollectiondb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: 9093
+
+app:
+  kafka:
+    topics:
+      farmers: farmers             # Consuming Farmer events
+      milk-collections: milk-collections  # Producing MilkCollection events
+      milk_rates: milk_rates       # ✅ Consuming MilkRate events
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.kafka: INFO
